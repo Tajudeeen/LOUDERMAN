@@ -18,6 +18,7 @@ export default function App() {
   const [loginError, setLoginError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Track | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true })
   const [audio, setAudio] = useState<File | null>(null)
   const [artwork, setArtwork] = useState<File | null>(null)
@@ -71,18 +72,21 @@ export default function App() {
 
   const logout = async () => { await supabase?.auth.signOut(); setAdminOpen(false) }
   const openNew = () => {
+    setFormOpen(true)
     setEditing(null); setForm({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true })
     setAudio(null); setArtwork(null)
   }
   const openEdit = (track: Track) => {
+    setFormOpen(true)
     setEditing(track); setForm({ title: track.title, description: track.description ?? '', release_type: track.release_type, release_date: track.release_date ?? '', is_featured: track.is_featured, is_published: track.is_published })
     setAudio(null); setArtwork(null)
   }
-  const saveTrack = async (event: React.FormEvent) => {
+  const saveTrack = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) return
     if (!editing && !audio) return alert('Choose an audio file for this release.')
     setBusy(true)
+    const newlyUploaded: { bucket: 'music' | 'artwork'; path: string }[] = []
     try {
       let audioPath = editing?.audio_path ?? ''
       let artworkPath = editing?.artwork_path ?? null
@@ -90,12 +94,14 @@ export default function App() {
         const path = crypto.randomUUID() + '-' + audio.name.replace(/[^a-zA-Z0-9._-]/g, '-')
         const { error } = await supabase.storage.from('music').upload(path, audio)
         if (error) throw error
+        newlyUploaded.push({ bucket: 'music', path })
         audioPath = path
       }
       if (artwork) {
         const path = crypto.randomUUID() + '-' + artwork.name.replace(/[^a-zA-Z0-9._-]/g, '-')
         const { error } = await supabase.storage.from('artwork').upload(path, artwork)
         if (error) throw error
+        newlyUploaded.push({ bucket: 'artwork', path })
         artworkPath = path
       }
       const payload = { ...form, description: form.description || null, release_date: form.release_date || null, audio_path: audioPath, artwork_path: artworkPath }
@@ -103,16 +109,53 @@ export default function App() {
         ? await supabase.from('tracks').update(payload).eq('id', editing.id)
         : await supabase.from('tracks').insert(payload)
       if (result.error) throw result.error
-      await loadTracks(); setEditing(null); setAudio(null); setArtwork(null)
+
+      if (editing) {
+        const obsoleteAudio = audio && editing.audio_path !== audioPath ? [editing.audio_path] : []
+        const obsoleteArtwork = artwork && editing.artwork_path && editing.artwork_path !== artworkPath ? [editing.artwork_path] : []
+        if (obsoleteAudio.length) {
+          const { error } = await supabase.storage.from('music').remove(obsoleteAudio)
+          if (error) console.warn('Old audio cleanup failed:', error.message)
+        }
+        if (obsoleteArtwork.length) {
+          const { error } = await supabase.storage.from('artwork').remove(obsoleteArtwork)
+          if (error) console.warn('Old artwork cleanup failed:', error.message)
+        }
+      }
+
+      await loadTracks()
+      setEditing(null)
+      setFormOpen(false)
+      setAudio(null)
+      setArtwork(null)
       setForm({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true })
-    } catch (error) { alert(error instanceof Error ? error.message : 'Could not save release.') }
-    finally { setBusy(false) }
+    } catch (error) {
+      await Promise.all(newlyUploaded.map(file => supabase.storage.from(file.bucket).remove([file.path])))
+      alert(error instanceof Error ? error.message : 'Could not save release.')
+    } finally {
+      setBusy(false)
+    }
   }
+
   const deleteTrack = async (track: Track) => {
-    if (!supabase || !confirm('Permanently delete this release?')) return
+    if (!supabase || !confirm('Permanently delete this release and its uploaded media?')) return
     const { error } = await supabase.from('tracks').delete().eq('id', track.id)
-    if (error) alert(error.message)
-    else { await loadTracks(); if (activeTrack?.id === track.id) { setActiveTrack(null); setPlaying(false) } }
+    if (error) {
+      alert(error.message)
+      return
+    }
+    const cleanup = await Promise.all([
+      supabase.storage.from('music').remove([track.audio_path]),
+      track.artwork_path ? supabase.storage.from('artwork').remove([track.artwork_path]) : Promise.resolve({ error: null }),
+    ])
+    const cleanupFailed = cleanup.some(result => result.error)
+    await loadTracks()
+    if (activeTrack?.id === track.id) {
+      audioRef.current?.pause()
+      setActiveTrack(null)
+      setPlaying(false)
+    }
+    if (cleanupFailed) alert('The release was deleted, but one or more media files could not be removed from storage.')
   }
 
   return <div className="site-shell">
@@ -144,7 +187,7 @@ export default function App() {
       {!isSupabaseConfigured ? <div className="admin-message"><LockKeyhole/><h3>Dashboard setup required</h3><p>Connect a Supabase project and add the environment keys to activate secure artist management. Setup steps are in the README.</p></div> : !session || !isAdmin ? <form className="login-form" onSubmit={login}><p className="eyebrow">PRIVATE ACCESS</p><label>EMAIL<input type="email" value={email} onChange={e => setEmail(e.target.value)} required/></label><label>PASSWORD<input type="password" value={password} onChange={e => setPassword(e.target.value)} required/></label>{loginError && <p className="form-error">{loginError}</p>}<button className="solid-button" disabled={busy}>{busy ? 'SIGNING IN...' : 'SIGN IN TO DASHBOARD'}</button><p className="hint">Access is limited to the artist administrator account.</p></form> : <div className="dashboard"><div className="dashboard-bar"><span>RELEASE MANAGER</span><button className="text-link" onClick={logout}>SIGN OUT <LogOut size={14}/></button></div>
         <button className="solid-button add-release" onClick={openNew}><Plus size={17}/> ADD NEW RELEASE</button>
         <div className="admin-track-list">{tracks.map(track => <div className="admin-track" key={track.id}><div className="admin-track-info"><strong>{track.title}</strong><span>{track.release_type} / {track.is_published ? 'PUBLISHED' : 'DRAFT'}</span></div><button onClick={() => openEdit(track)} aria-label="Edit release"><Pencil size={16}/></button><button onClick={() => void deleteTrack(track)} aria-label="Delete release"><Trash2 size={16}/></button></div>)}</div>
-        {(editing !== null || form.title !== '') && <form className="release-form" onSubmit={saveTrack}><div className="form-title"><h3>{editing ? 'EDIT RELEASE' : 'NEW RELEASE'}</h3><button type="button" onClick={() => { setEditing(null); setForm({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true }) }}><X size={17}/></button></div>
+        {formOpen && <form className="release-form" onSubmit={saveTrack}><div className="form-title"><h3>{editing ? 'EDIT RELEASE' : 'NEW RELEASE'}</h3><button type="button" onClick={() => { setFormOpen(false); setEditing(null); setAudio(null); setArtwork(null); setForm({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true }) }}><X size={17}/></button></div>
           <label>TRACK TITLE<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required/></label><label>DESCRIPTION<textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label><div className="form-two"><label>RELEASE TYPE<select value={form.release_type} onChange={e => setForm({ ...form, release_type: e.target.value })}><option>Single</option><option>EP</option><option>Album</option><option>Mixtape</option><option>Feature</option></select></label><label>RELEASE DATE<input type="date" value={form.release_date} onChange={e => setForm({ ...form, release_date: e.target.value })}/></label></div>
           <label className="file-field"><span><Upload size={15}/> AUDIO FILE {editing ? '(OPTIONAL REPLACEMENT)' : '(REQUIRED)'}</span><input type="file" accept="audio/*" onChange={e => setAudio(e.target.files?.[0] ?? null)}/>{audio && <small>{audio.name}</small>}</label><label className="file-field"><span><Upload size={15}/> COVER ART (OPTIONAL)</span><input type="file" accept="image/*" onChange={e => setArtwork(e.target.files?.[0] ?? null)}/>{artwork && <small>{artwork.name}</small>}</label>
           <div className="toggle-row"><label><input type="checkbox" checked={form.is_featured} onChange={e => setForm({ ...form, is_featured: e.target.checked })}/> FEATURED</label><label><input type="checkbox" checked={form.is_published} onChange={e => setForm({ ...form, is_published: e.target.checked })}/> PUBLISHED</label></div><button className="solid-button" disabled={busy}>{busy ? 'SAVING...' : 'SAVE RELEASE'}</button></form>}
