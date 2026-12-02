@@ -204,9 +204,21 @@ export default function App() {
     </header>
     <main>
       <section className="hero" id="home">
-        <div className="hero-copy"><p className="eyebrow"><span className="live-dot"/> INDEPENDENT ARTIST / SOUND IN MOTION</p><h1>TURN THE<br/><em>VOLUME</em><br/>UP.</h1><p className="hero-note">A sound. A story. A presence that stays with you.</p><a className="text-link" href="#music">EXPLORE THE MUSIC <ArrowDown size={15}/></a></div>
-        <div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-stamp">LM<br/><small>LOUDERMAN</small></div><div className="hero-index">ARTIST PORTFOLIO<br/>EST. 2026</div><div className="hero-side">SOUND WITHOUT PERMISSION</div></div>
-        <div className="hero-bottom"><span>ABUJA / NIGERIA</span><span>INDEPENDENT SOUND, UNMISTAKABLE PRESENCE</span><span>SCROLL TO DISCOVER ↓</span></div>
+        <div className="hero-copy">
+          <p className="eyebrow"><span className="live-dot"/> INDEPENDENT ARTIST <span className="eyebrow-divider">/</span> OFFICIAL WEBSITE</p>
+          <p className="hero-kicker">WELCOME TO THE WORLD OF</p>
+          <h1>LOUDER<span>MAN.</span></h1>
+          <p className="hero-note">Music for the moments that stay with you. Discover the sound, explore the releases, and get closer to the artist.</p>
+          <div className="hero-actions"><a className="hero-primary" href="#music">Explore the music <ArrowDown size={16}/></a><a className="hero-secondary" href="#about">Discover the artist <ArrowUpRight size={15}/></a></div>
+          <div className="hero-meta"><span>INDEPENDENT SOUND</span><span>ABUJA, NIGERIA</span></div>
+        </div>
+        <div className="hero-art">
+          <div className="hero-art-frame">
+            {featured?.artwork_path ? <img src={imageUrl(featured.artwork_path)} alt={featured.title + ' cover artwork'}/> : <div className="hero-art-placeholder"><Disc3 size={92}/><span>LOUDERMAN</span><small>THE SOUND STARTS HERE</small></div>}
+            <div className="hero-art-overlay"><span>FEATURED RELEASE</span><strong>{featured?.title ?? 'THE SOUND IS YOURS'}</strong></div>
+          </div>
+          <span className="hero-art-index">01 <i/> FEATURED ARTIST</span>
+        </div>
       </section>
       <section className="music-section section-pad" id="music">
         <div className="section-head"><div><p className="eyebrow">01 / THE SOUND</p><h2>THE LATEST<br/><em>RELEASES.</em></h2></div><p className="section-aside">Every track has a story.<br/>Press play and find yours.</p></div>
