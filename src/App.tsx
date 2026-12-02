@@ -130,7 +130,7 @@ export default function App() {
       setArtwork(null)
       setForm({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true })
     } catch (error) {
-      await Promise.all(newlyUploaded.map(file => supabase.storage.from(file.bucket).remove([file.path])))
+      await Promise.all(newlyUploaded.map(file => supabase!.storage.from(file.bucket).remove([file.path])))
       alert(error instanceof Error ? error.message : 'Could not save release.')
     } finally {
       setBusy(false)
