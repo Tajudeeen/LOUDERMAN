@@ -179,8 +179,9 @@ footer>span,footer>a:last-child{font-size:9px;color:var(--muted)}
 @media(max-width:760px){
  html{scroll-padding-top:16px}
  .topbar{inset:auto 0 0;width:100%;height:70px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:#111713f5;display:block}
- .topbar .wordmark,.admin-trigger{display:none}
- .topbar nav{height:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+ .topbar .wordmark{display:none}
+ .topbar nav{width:calc(100% - 55px);height:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+ .admin-trigger{display:grid;position:absolute;right:12px;top:11px;width:46px;height:46px;margin:0}
  .topbar nav a{min-height:48px;justify-content:center;padding:0 8px;border-radius:10px;font-size:9px;letter-spacing:1px}
  main{margin:0;padding:18px 16px 0}
  .hero{padding:44px 0 50px;min-height:auto;grid-template-columns:1fr;gap:34px}
