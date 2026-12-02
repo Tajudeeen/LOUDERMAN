@@ -15,6 +15,7 @@ export default function App() {
   const [duration, setDuration] = useState(0)
   const [searchTerm, setSearchTerm] = useState('')
   const [releaseFilter, setReleaseFilter] = useState('All')
+  const [selectedCollection, setSelectedCollection] = useState<string | null>(null)
   const [shuffle, setShuffle] = useState(false)
   const [shareMessage, setShareMessage] = useState('')
   const [adminOpen, setAdminOpen] = useState(false)
@@ -66,6 +67,8 @@ export default function App() {
   const publishedTracks = useMemo(() => tracks.filter(t => t.is_published), [tracks])
   const filteredTracks = useMemo(() => publishedTracks.filter(t => (releaseFilter === 'All' || t.release_type === releaseFilter) && (t.title + ' ' + (t.description ?? '')).toLowerCase().includes(searchTerm.toLowerCase())), [publishedTracks, releaseFilter, searchTerm])
   const featured = useMemo(() => publishedTracks.find(t => t.is_featured) ?? publishedTracks[0], [publishedTracks])
+  const collections = useMemo(() => { const groups = new Map<string, Track[]>(); publishedTracks.filter(t => (t.release_type === 'Album' || t.release_type === 'EP') && t.collection_title?.trim()).forEach(t => { const key = t.collection_title!.trim(); groups.set(key, [...(groups.get(key) ?? []), t]) }); return [...groups.entries()].map(([title, items]) => ({ title, tracks: items })) }, [publishedTracks])
+  const selectedCollectionTracks = collections.find(c => c.title === selectedCollection)?.tracks ?? []
   const playAdjacent = (direction: number) => {
     if (!activeTrack || !publishedTracks.length) return
     const index = publishedTracks.findIndex(t => t.id === activeTrack.id)
@@ -205,6 +208,11 @@ export default function App() {
       <section className="music-section section-pad" id="music">
         <div className="section-head"><div><p className="eyebrow">01 / THE SOUND</p><h2>THE LATEST<br/><em>RELEASES.</em></h2></div><p className="section-aside">Every track has a story.<br/>Press play and find yours.</p></div>
         {featured && <div className="featured-release"><div className="featured-cover">{featured.artwork_path ? <img src={imageUrl(featured.artwork_path)} alt={featured.title}/> : <div className="cover-placeholder"><Disc3 size={74}/><span>LOUDERMAN</span></div>}<span className="cover-label">FEATURED RELEASE</span></div><div className="featured-info"><p className="eyebrow">FEATURED / {featured.release_type.toUpperCase()}</p><h3>{featured.title}</h3><p>{featured.description || 'A new chapter in sound.'}</p><button className="play-button" onClick={() => playTrack(featured)}>{activeTrack?.id === featured.id && playing ? <Pause size={17}/> : <Play size={17} fill="currentColor"/>} {activeTrack?.id === featured.id && playing ? 'PAUSE TRACK' : 'PLAY TRACK'}</button></div></div>}
+        {collections.length > 0 && <section className="collections-block">
+          <div className="release-heading"><div><h3>ALBUMS & EPs</h3><span>{collections.length} COLLECTIONS</span></div></div>
+          <div className="collection-grid">{collections.map(collection => <button className="collection-card" key={collection.title} onClick={() => setSelectedCollection(selectedCollection === collection.title ? null : collection.title)}><div className="collection-art">{collection.tracks[0]?.artwork_path ? <img src={imageUrl(collection.tracks[0].artwork_path)} alt="" /> : <Disc3/>}</div><strong>{collection.title}</strong><span>{collection.tracks.length} TRACKS</span></button>)}</div>
+          {selectedCollection && <div className="collection-detail"><h3>{selectedCollection}</h3>{selectedCollectionTracks.map((track, index) => <article className="track-row" key={track.id}><span className="track-number">{index + 1}</span><div className="track-thumb">{track.artwork_path ? <img src={imageUrl(track.artwork_path)} alt="" /> : <Disc3/>}</div><div className="track-meta"><h4>{track.title}</h4><p>{track.release_type}</p></div><button className="track-play" onClick={() => playTrack(track)}><Play/></button></article>)}</div>}
+        </section>}
         <div className="release-heading"><div><h3>ALL RELEASES</h3><span>{String(publishedTracks.length).padStart(2, '0')} TRACKS</span></div><input className="music-search" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Search tracks..." aria-label="Search tracks" /></div><div className="filter-chips">{['All', 'Single', 'EP', 'Album', 'Mixtape', 'Feature'].map(type => <button key={type} className={releaseFilter === type ? 'active' : ''} onClick={() => setReleaseFilter(type)}>{type}</button>)}</div>
         {loading ? <p className="empty-state">Loading releases...</p> : filteredTracks.length ? <div className="track-list">{filteredTracks.map((track, index) => <article className="track-row" key={track.id}><span className="track-number">{String(index + 1).padStart(2, '0')}</span><div className="track-thumb">{track.artwork_path ? <img src={imageUrl(track.artwork_path)} alt=""/> : <Disc3/>}</div><div className="track-meta"><h4>{track.title}</h4><p>{track.release_type} {track.release_date ? '· ' + new Date(track.release_date).getFullYear() : ''}</p></div><button className="track-play" onClick={() => playTrack(track)} aria-label={'Play ' + track.title}>{activeTrack?.id === track.id && playing ? <Pause/> : <Play/>}</button><span className="track-arrow"><ArrowUpRight size={17}/></span></article>)}</div> : <div className="empty-state"><Music2 size={28}/><p>New sounds are on the way.</p><span>Check back soon for the first release.</span></div>}
       </section>
