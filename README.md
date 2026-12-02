@@ -49,3 +49,13 @@ npm run build
 
 ## Status
 Portfolio and release-management foundation is implemented. The frontend can deploy without Supabase, but live releases, playback and administrator operations remain inactive until the Supabase project is configured and its public client credentials are added to Vercel. Artist-specific content and contact details still need approval.
+
+## Music discovery features
+
+- Search published tracks by title or description and filter by release type.
+- Album and EP collections are grouped by the shared **Album / EP Title** field. When uploading multiple tracks from one album or EP, choose the same collection title for each track.
+- The persistent player supports seeking, previous/next playback, shuffle, and automatic next-track playback.
+- Track sharing creates a direct URL using the `?track=<track-id>` query parameter. The linked track is loaded into the player when the page opens.
+- Play counts are incremented through the `increment_track_play_count` database function and shown in the private release manager.
+
+After updating an existing Supabase project, rerun `supabase/schema.sql` in the SQL Editor. The script adds the collection and play-count columns and installs the public play-count function. No service-role key belongs in the browser.
