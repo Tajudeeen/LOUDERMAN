@@ -39,7 +39,7 @@ Never put the Supabase service-role key in frontend environment variables. This 
 ## Release manager
 Open the lock icon in the site header and sign in. Admins can upload releases, cover art, edit metadata, replace media, feature releases, publish/unpublish and delete releases. Audio uploads are limited to 50 MB and artwork to 10 MB by the included bucket configuration. Change the limits and MIME types in Supabase if needed.
 
-## Before launch
+## Vercel deployment\n\nThe project is connected to the `main` branch of the `Tajudeeen/LOUDERMAN` GitHub repository. Vercel builds with `npm run build` and publishes the Vite `dist` directory. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under Project Settings → Environment Variables for Production, Preview and Development, then redeploy. These are the public client credentials protected by Supabase RLS. Never add the service-role key.\n\n## Before launch
 Replace the placeholder biography, location, booking email, social links and artwork with approved brand information. Update the contact email in `src/App.tsx`. Add streaming-platform links when supplied.
 
 ## Build
@@ -48,4 +48,4 @@ npm run build
 ```
 
 ## Status
-Initial portfolio and release-management foundation. Artist-specific content, Supabase credentials and production deployment configuration remain to be added.
+Portfolio and release-management foundation is implemented. The frontend can deploy without Supabase, but live releases, playback and administrator operations remain inactive until the Supabase project is configured and its public client credentials are added to Vercel. Artist-specific content and contact details still need approval.
