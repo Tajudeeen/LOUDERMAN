@@ -4,12 +4,15 @@ import { isSupabaseConfigured, supabase, type Track } from './lib/supabase'
 
 const audioUrl = (path: string) => supabase!.storage.from('music').getPublicUrl(path).data.publicUrl
 const imageUrl = (path: string | null) => path ? supabase!.storage.from('artwork').getPublicUrl(path).data.publicUrl : ''
+const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
 export default function App() {
   const [tracks, setTracks] = useState<Track[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTrack, setActiveTrack] = useState<Track | null>(null)
   const [playing, setPlaying] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
   const [adminOpen, setAdminOpen] = useState(false)
   const [session, setSession] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -50,6 +53,9 @@ export default function App() {
   useEffect(() => {
     if (!activeTrack || !audioRef.current) return
     audioRef.current.src = audioUrl(activeTrack.audio_path)
+    audioRef.current.currentTime = 0
+    setCurrentTime(0)
+    setDuration(0)
     if (playing) void audioRef.current.play().catch(() => setPlaying(false))
   }, [activeTrack])
 
@@ -57,7 +63,11 @@ export default function App() {
   const playTrack = (track: Track) => {
     if (activeTrack?.id === track.id) {
       if (playing) { audioRef.current?.pause(); setPlaying(false) }
-      else { void audioRef.current?.play(); setPlaying(true) }
+      else {
+        if (audioRef.current && duration > 0 && audioRef.current.currentTime >= duration) audioRef.current.currentTime = 0
+        void audioRef.current?.play().catch(() => setPlaying(false))
+        setPlaying(true)
+      }
     } else { setActiveTrack(track); setPlaying(true) }
   }
 
@@ -180,8 +190,8 @@ export default function App() {
       <section className="contact-section section-pad" id="contact"><p className="eyebrow">03 / MAKE CONTACT</p><h2>LET'S MAKE<br/><em>SOMETHING LOUD.</em></h2><a className="contact-link" href="mailto:booking@louderman.com">BOOKING & ENQUIRIES <ArrowUpRight size={19}/></a><div className="contact-foot"><span>FOR BOOKINGS, FEATURES & COLLABORATIONS</span><span>LOUDERMAN © 2026</span></div></section>
     </main>
     <footer><a className="wordmark" href="#home">LOUDERMAN<span>®</span></a><span>INDEPENDENT SOUND, UNMISTAKABLE PRESENCE.</span><a href="#home">BACK TO TOP ↑</a></footer>
-    <audio ref={audioRef} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)}/>
-    {activeTrack && <div className="mini-player"><div className="mini-art">{activeTrack.artwork_path ? <img src={imageUrl(activeTrack.artwork_path)} alt=""/> : <Disc3/>}</div><div className="mini-meta"><strong>{activeTrack.title}</strong><span>LOUDERMAN</span></div><button onClick={() => playTrack(activeTrack)}>{playing ? <Pause/> : <Play/>}</button><button className="mini-close" onClick={() => { audioRef.current?.pause(); setActiveTrack(null); setPlaying(false) }}><X/></button></div>}
+    <audio ref={audioRef} onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime ?? 0)} onLoadedMetadata={() => setDuration(audioRef.current?.duration ?? 0)} onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)}/>
+    {activeTrack && <div className="mini-player"><div className="mini-player-main"><div className="mini-art">{activeTrack.artwork_path ? <img src={imageUrl(activeTrack.artwork_path)} alt=""/> : <Disc3/>}</div><div className="mini-meta"><strong>{activeTrack.title}</strong><span>LOUDERMAN</span></div><button onClick={() => playTrack(activeTrack)} aria-label={playing ? "Pause track" : "Play track"}>{playing ? <Pause/> : <Play/>}</button><button className="mini-close" onClick={() => { audioRef.current?.pause(); setActiveTrack(null); setPlaying(false); setCurrentTime(0); setDuration(0) }} aria-label="Close player"><X/></button></div><div className="mini-progress"><span>{formatTime(currentTime)}</span><input type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={e => { const next = Number(e.target.value); if (audioRef.current) audioRef.current.currentTime = next; setCurrentTime(next) }} disabled={!duration} aria-label="Seek through track"/><span>{formatTime(duration)}</span></div></div>}
     {adminOpen && <div className="modal-backdrop" onClick={() => setAdminOpen(false)}><section className="admin-panel" onClick={e => e.stopPropagation()}>
       <div className="admin-header"><div><p className="eyebrow">LOUDERMAN / STUDIO</p><h2>ARTIST <em>DESK.</em></h2></div><button className="icon-button" onClick={() => setAdminOpen(false)}><X/></button></div>
       {!isSupabaseConfigured ? <div className="admin-message"><LockKeyhole/><h3>Dashboard setup required</h3><p>Connect a Supabase project and add the environment keys to activate secure artist management. Setup steps are in the README.</p></div> : !session || !isAdmin ? <form className="login-form" onSubmit={login}><p className="eyebrow">PRIVATE ACCESS</p><label>EMAIL<input type="email" value={email} onChange={e => setEmail(e.target.value)} required/></label><label>PASSWORD<input type="password" value={password} onChange={e => setPassword(e.target.value)} required/></label>{loginError && <p className="form-error">{loginError}</p>}<button className="solid-button" disabled={busy}>{busy ? 'SIGNING IN...' : 'SIGN IN TO DASHBOARD'}</button><p className="hint">Access is limited to the artist administrator account.</p></form> : <div className="dashboard"><div className="dashboard-bar"><span>RELEASE MANAGER</span><button className="text-link" onClick={logout}>SIGN OUT <LogOut size={14}/></button></div>
