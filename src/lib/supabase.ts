@@ -13,6 +13,8 @@ export type Track = {
   audio_path: string
   artwork_path: string | null
   release_type: string
+  collection_title: string | null
+  play_count: number
   release_date: string | null
   is_featured: boolean
   is_published: boolean
