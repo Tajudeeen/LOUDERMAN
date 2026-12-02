@@ -36,7 +36,10 @@ export default function App() {
     if (!supabase) { setLoading(false); return }
     const query = supabase.from('tracks').select('*').order('created_at', { ascending: false })
     const { data } = isAdmin ? await query : await query.eq('is_published', true)
-    setTracks((data ?? []) as Track[])
+    const loaded = (data ?? []) as Track[]
+    setTracks(loaded)
+    const linkedTrack = new URLSearchParams(window.location.search).get('track')
+    if (linkedTrack) setActiveTrack(current => current ?? loaded.find(track => track.id === linkedTrack) ?? null)
     setLoading(false)
   }
 
@@ -108,7 +111,7 @@ export default function App() {
   const logout = async () => { await supabase?.auth.signOut(); setAdminOpen(false) }
   const openNew = () => {
     setFormOpen(true)
-    setEditing(null); setForm({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true })
+    setEditing(null); setForm({ title: '', description: '', release_type: 'Single', collection_title: '', release_date: '', is_featured: false, is_published: true })
     setAudio(null); setArtwork(null)
   }
   const openEdit = (track: Track) => {
@@ -163,7 +166,7 @@ export default function App() {
       setFormOpen(false)
       setAudio(null)
       setArtwork(null)
-      setForm({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true })
+      setForm({ title: '', description: '', release_type: 'Single', collection_title: '', release_date: '', is_featured: false, is_published: true })
     } catch (error) {
       await Promise.all(newlyUploaded.map(file => supabase!.storage.from(file.bucket).remove([file.path])))
       alert(error instanceof Error ? error.message : 'Could not save release.')
@@ -228,7 +231,7 @@ export default function App() {
         <button className="solid-button add-release" onClick={openNew}><Plus size={17}/> ADD NEW RELEASE</button>
         <div className="admin-track-list">{tracks.map(track => <div className="admin-track" key={track.id}><div className="admin-track-info"><strong>{track.title}</strong><span>{track.release_type} / {track.is_published ? 'PUBLISHED' : 'DRAFT'}</span></div><button onClick={() => openEdit(track)} aria-label="Edit release"><Pencil size={16}/></button><button onClick={() => void deleteTrack(track)} aria-label="Delete release"><Trash2 size={16}/></button></div>)}</div>
         {formOpen && <form className="release-form" onSubmit={saveTrack}><div className="form-title"><h3>{editing ? 'EDIT RELEASE' : 'NEW RELEASE'}</h3><button type="button" onClick={() => { setFormOpen(false); setEditing(null); setAudio(null); setArtwork(null); setForm({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true }) }}><X size={17}/></button></div>
-          <label>TRACK TITLE<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required/></label><label>DESCRIPTION<textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label><div className="form-two"><label>RELEASE TYPE<select value={form.release_type} onChange={e => setForm({ ...form, release_type: e.target.value })}><option>Single</option><option>EP</option><option>Album</option><option>Mixtape</option><option>Feature</option></select></label><label>RELEASE DATE<input type="date" value={form.release_date} onChange={e => setForm({ ...form, release_date: e.target.value })}/></label></div>
+          <label>TRACK TITLE<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required/></label><label>DESCRIPTION<textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label><label>ALBUM / EP TITLE<input value={form.collection_title} onChange={e => setForm({ ...form, collection_title: e.target.value })} placeholder="Use the same title for tracks in one album or EP"/></label><div className="form-two"><label>RELEASE TYPE<select value={form.release_type} onChange={e => setForm({ ...form, release_type: e.target.value })}><option>Single</option><option>EP</option><option>Album</option><option>Mixtape</option><option>Feature</option></select></label><label>RELEASE DATE<input type="date" value={form.release_date} onChange={e => setForm({ ...form, release_date: e.target.value })}/></label></div>
           <label className="file-field"><span><Upload size={15}/> AUDIO FILE {editing ? '(OPTIONAL REPLACEMENT)' : '(REQUIRED)'}</span><input type="file" accept="audio/*" onChange={e => setAudio(e.target.files?.[0] ?? null)}/>{audio && <small>{audio.name}</small>}</label><label className="file-field"><span><Upload size={15}/> COVER ART (OPTIONAL)</span><input type="file" accept="image/*" onChange={e => setArtwork(e.target.files?.[0] ?? null)}/>{artwork && <small>{artwork.name}</small>}</label>
           <div className="toggle-row"><label><input type="checkbox" checked={form.is_featured} onChange={e => setForm({ ...form, is_featured: e.target.checked })}/> FEATURED</label><label><input type="checkbox" checked={form.is_published} onChange={e => setForm({ ...form, is_published: e.target.checked })}/> PUBLISHED</label></div><button className="solid-button" disabled={busy}>{busy ? 'SAVING...' : 'SAVE RELEASE'}</button></form>}
       </div>}
