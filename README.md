@@ -1,6 +1,6 @@
 # LOUDERMAN
 
-Responsive artist portfolio and private release manager. The public site presents the artist, featured release, discography and contact details. The private dashboard lets an approved administrator upload audio and cover art, edit release details, publish or unpublish tracks, replace media and delete releases.
+Responsive artist portfolio and private release manager. The public site presents the artist, featured release, searchable music catalogue, release-type filters, continuous playback queue and contact details. The private dashboard lets an approved administrator upload audio and cover art, edit release details, publish or unpublish tracks, replace media and delete releases.
 
 ## Stack
 - React 19 + TypeScript + Vite
