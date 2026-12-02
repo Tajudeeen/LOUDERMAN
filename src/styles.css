@@ -48,7 +48,7 @@ main{margin-left:246px;min-height:100vh;padding:34px clamp(24px,4vw,64px) 0}
 .hero-art-index{display:flex;align-items:center;gap:12px;color:#8d978d;margin:14px 8px 2px;font-size:9px}
 .hero-art-index i{width:35px;height:1px;background:var(--accent)}
 .section-pad{padding:88px clamp(24px,4vw,64px)}
-.music-section{margin:0 - clamp(24px,4vw,64px);padding-top:78px;padding-bottom:120px;background:#121714;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.music-section{margin-left:calc(-1 * clamp(24px,4vw,64px));margin-right:calc(-1 * clamp(24px,4vw,64px));padding-top:78px;padding-bottom:120px;background:#121714;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .section-head{display:flex;justify-content:space-between;align-items:end;margin:0 auto 48px;max-width:1280px}
 .section-head .eyebrow,.about-section .eyebrow,.contact-section .eyebrow{color:var(--accent)}
 .section-head h2,.about-grid h2,.contact-section h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(52px,6vw,82px);line-height:.9;letter-spacing:-.075em;margin:0;font-weight:600}
