@@ -11,6 +11,8 @@ create table if not exists public.tracks (
   audio_path text not null,
   artwork_path text,
   release_type text not null default 'Single',
+  collection_title text,
+  play_count bigint not null default 0,
   release_date date,
   is_featured boolean not null default false,
   is_published boolean not null default true,
@@ -49,3 +51,21 @@ create policy "Admins can delete LOUDERMAN media" on storage.objects for delete 
 -- After creating the artist's Auth user, promote it with:
 -- insert into public.profiles (id, is_admin) values ('AUTH-USER-UUID', true)
 -- on conflict (id) do update set is_admin = true;
+
+-- Public playback counter. The function only increments published tracks.
+alter table public.tracks add column if not exists collection_title text;
+alter table public.tracks add column if not exists play_count bigint not null default 0;
+
+create or replace function public.increment_track_play_count(p_track_id uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.tracks
+  set play_count = play_count + 1
+  where id = p_track_id and is_published = true;
+$$;
+
+revoke all on function public.increment_track_play_count(uuid) from public;
+grant execute on function public.increment_track_play_count(uuid) to anon, authenticated;
