@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUpRight, Disc3, Instagram, Music2, Play, Pause, Plus, LogOut, Pencil, Trash2, Upload, X, LockKeyhole } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUpRight, Disc3, Music2, Play, Pause, Plus, LogOut, Pencil, Trash2, Upload, X, LockKeyhole } from 'lucide-react'
 import { isSupabaseConfigured, supabase, type Track } from './lib/supabase'
 
 const audioUrl = (path: string) => supabase!.storage.from('music').getPublicUrl(path).data.publicUrl
@@ -60,7 +60,7 @@ export default function App() {
     } else { setActiveTrack(track); setPlaying(true) }
   }
 
-  const login = async (event: React.FormEvent) => {
+  const login = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) return
     setBusy(true); setLoginError('')
