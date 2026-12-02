@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowDown, ArrowUpRight, Disc3, Music2, Play, Pause, Plus, LogOut, Pencil, Trash2, Upload, X, LockKeyhole } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Disc3, Music2, Play, Pause, Plus, LogOut, Pencil, Trash2, Upload, X, LockKeyhole, Share2, Shuffle } from 'lucide-react'
 import { isSupabaseConfigured, supabase, type Track } from './lib/supabase'
 
 const audioUrl = (path: string) => supabase!.storage.from('music').getPublicUrl(path).data.publicUrl
@@ -15,6 +15,8 @@ export default function App() {
   const [duration, setDuration] = useState(0)
   const [searchTerm, setSearchTerm] = useState('')
   const [releaseFilter, setReleaseFilter] = useState('All')
+  const [shuffle, setShuffle] = useState(false)
+  const [shareMessage, setShareMessage] = useState('')
   const [adminOpen, setAdminOpen] = useState(false)
   const [session, setSession] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -24,7 +26,7 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Track | null>(null)
   const [formOpen, setFormOpen] = useState(false)
-  const [form, setForm] = useState({ title: '', description: '', release_type: 'Single', release_date: '', is_featured: false, is_published: true })
+  const [form, setForm] = useState({ title: '', description: '', release_type: 'Single', collection_title: '', release_date: '', is_featured: false, is_published: true })
   const [audio, setAudio] = useState<File | null>(null)
   const [artwork, setArtwork] = useState<File | null>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -67,9 +69,10 @@ export default function App() {
   const playAdjacent = (direction: number) => {
     if (!activeTrack || !publishedTracks.length) return
     const index = publishedTracks.findIndex(t => t.id === activeTrack.id)
-    const next = publishedTracks[(index + direction + publishedTracks.length) % publishedTracks.length]
+    const next = shuffle && direction > 0 && publishedTracks.length > 1 ? publishedTracks.filter(track => track.id !== activeTrack.id)[Math.floor(Math.random() * (publishedTracks.length - 1))] : publishedTracks[(index + direction + publishedTracks.length) % publishedTracks.length]
     setActiveTrack(next)
     setPlaying(true)
+    void supabase?.rpc('increment_track_play_count', { p_track_id: next.id })
   }
   const playTrack = (track: Track) => {
     if (activeTrack?.id === track.id) {
@@ -79,7 +82,15 @@ export default function App() {
         void audioRef.current?.play().catch(() => setPlaying(false))
         setPlaying(true)
       }
-    } else { setActiveTrack(track); setPlaying(true) }
+    } else { setActiveTrack(track); setPlaying(true); void supabase?.rpc('increment_track_play_count', { p_track_id: track.id }) }
+  }
+
+  const shareTrack = async (track: Track) => {
+    const url = window.location.origin + window.location.pathname + '?track=' + track.id
+    try {
+      if (navigator.share) await navigator.share({ title: track.title + ' · LOUDERMAN', text: 'Listen to ' + track.title + ' by LOUDERMAN', url })
+      else { await navigator.clipboard.writeText(url); setShareMessage('TRACK LINK COPIED') }
+    } catch (error) { if (error instanceof Error && error.name !== 'AbortError') setShareMessage('COULD NOT SHARE THIS TRACK') }
   }
 
   const login = async (event: FormEvent) => {
@@ -99,7 +110,7 @@ export default function App() {
   }
   const openEdit = (track: Track) => {
     setFormOpen(true)
-    setEditing(track); setForm({ title: track.title, description: track.description ?? '', release_type: track.release_type, release_date: track.release_date ?? '', is_featured: track.is_featured, is_published: track.is_published })
+    setEditing(track); setForm({ title: track.title, description: track.description ?? '', release_type: track.release_type, collection_title: track.collection_title ?? '', release_date: track.release_date ?? '', is_featured: track.is_featured, is_published: track.is_published })
     setAudio(null); setArtwork(null)
   }
   const saveTrack = async (event: FormEvent) => {
@@ -125,7 +136,7 @@ export default function App() {
         newlyUploaded.push({ bucket: 'artwork', path })
         artworkPath = path
       }
-      const payload = { ...form, description: form.description || null, release_date: form.release_date || null, audio_path: audioPath, artwork_path: artworkPath }
+      const payload = { ...form, description: form.description || null, collection_title: form.collection_title || null, release_date: form.release_date || null, audio_path: audioPath, artwork_path: artworkPath }
       const result = editing
         ? await supabase.from('tracks').update(payload).eq('id', editing.id)
         : await supabase.from('tracks').insert(payload)
@@ -202,7 +213,7 @@ export default function App() {
     </main>
     <footer><a className="wordmark" href="#home">LOUDERMAN<span>®</span></a><span>INDEPENDENT SOUND, UNMISTAKABLE PRESENCE.</span><a href="#home">BACK TO TOP ↑</a></footer>
     <audio ref={audioRef} onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime ?? 0)} onLoadedMetadata={() => setDuration(audioRef.current?.duration ?? 0)} onEnded={() => { if (activeTrack && publishedTracks.length > 1) playAdjacent(1); else setPlaying(false) }} onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)}/>
-    {activeTrack && <div className="mini-player"><div className="mini-player-main"><div className="mini-art">{activeTrack.artwork_path ? <img src={imageUrl(activeTrack.artwork_path)} alt=""/> : <Disc3/>}</div><div className="mini-meta"><strong>{activeTrack.title}</strong><span>LOUDERMAN</span></div><button onClick={() => playAdjacent(-1)} aria-label="Previous track"><ArrowDown className="previous-track"/></button><button onClick={() => playTrack(activeTrack)} aria-label={playing ? "Pause track" : "Play track"}>{playing ? <Pause/> : <Play/>}</button><button onClick={() => playAdjacent(1)} aria-label="Next track"><ArrowDown className="next-track"/></button><button className="mini-close" onClick={() => { audioRef.current?.pause(); setActiveTrack(null); setPlaying(false); setCurrentTime(0); setDuration(0) }} aria-label="Close player"><X/></button></div><div className="mini-progress"><span>{formatTime(currentTime)}</span><input type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={e => { const next = Number(e.target.value); if (audioRef.current) audioRef.current.currentTime = next; setCurrentTime(next) }} disabled={!duration} aria-label="Seek through track"/><span>{formatTime(duration)}</span></div></div>}
+    {activeTrack && <div className="mini-player"><div className="mini-player-main"><div className="mini-art">{activeTrack.artwork_path ? <img src={imageUrl(activeTrack.artwork_path)} alt=""/> : <Disc3/>}</div><div className="mini-meta"><strong>{activeTrack.title}</strong><span>LOUDERMAN</span></div><button className={shuffle ? "shuffle-active" : ""} onClick={() => setShuffle(value => !value)} aria-label={shuffle ? "Disable shuffle" : "Enable shuffle"}><Shuffle/></button><button onClick={() => playAdjacent(-1)} aria-label="Previous track"><ArrowDown className="previous-track"/></button><button onClick={() => playTrack(activeTrack)} aria-label={playing ? "Pause track" : "Play track"}>{playing ? <Pause/> : <Play/>}</button><button onClick={() => playAdjacent(1)} aria-label="Next track"><ArrowDown className="next-track"/></button><button onClick={() => void shareTrack(activeTrack)} aria-label="Share current track"><Share2/></button><button className="mini-close" onClick={() => { audioRef.current?.pause(); setActiveTrack(null); setPlaying(false); setCurrentTime(0); setDuration(0) }} aria-label="Close player"><X/></button></div>{shareMessage && <span className="share-status">{shareMessage}</span>}<div className="mini-progress"><span>{formatTime(currentTime)}</span><input type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={e => { const next = Number(e.target.value); if (audioRef.current) audioRef.current.currentTime = next; setCurrentTime(next) }} disabled={!duration} aria-label="Seek through track"/><span>{formatTime(duration)}</span></div></div>}
     {adminOpen && <div className="modal-backdrop" onClick={() => setAdminOpen(false)}><section className="admin-panel" onClick={e => e.stopPropagation()}>
       <div className="admin-header"><div><p className="eyebrow">LOUDERMAN / STUDIO</p><h2>ARTIST <em>DESK.</em></h2></div><button className="icon-button" onClick={() => setAdminOpen(false)}><X/></button></div>
       {!isSupabaseConfigured ? <div className="admin-message"><LockKeyhole/><h3>Dashboard setup required</h3><p>Connect a Supabase project and add the environment keys to activate secure artist management. Setup steps are in the README.</p></div> : !session || !isAdmin ? <form className="login-form" onSubmit={login}><p className="eyebrow">PRIVATE ACCESS</p><label>EMAIL<input type="email" value={email} onChange={e => setEmail(e.target.value)} required/></label><label>PASSWORD<input type="password" value={password} onChange={e => setPassword(e.target.value)} required/></label>{loginError && <p className="form-error">{loginError}</p>}<button className="solid-button" disabled={busy}>{busy ? 'SIGNING IN...' : 'SIGN IN TO DASHBOARD'}</button><p className="hint">Access is limited to the artist administrator account.</p></form> : <div className="dashboard"><div className="dashboard-bar"><span>RELEASE MANAGER</span><button className="text-link" onClick={logout}>SIGN OUT <LogOut size={14}/></button></div>
