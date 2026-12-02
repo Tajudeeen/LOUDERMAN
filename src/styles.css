@@ -49,3 +49,23 @@
  .track-row{grid-template-columns:22px 48px 1fr 34px;gap:11px}
  .mini-player{bottom:10px}
 }
+
+/* Collections, sharing and playback modes */
+.collections-block{margin:0 0 76px}
+.collection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin:22px 0 28px}
+.collection-card{border:0;background:#1e1f1b;color:#f2f1eb;text-align:left;padding:12px;display:grid;gap:10px;cursor:pointer;min-width:0}
+.collection-card:hover,.collection-card.selected{outline:1px solid var(--acid);background:#262820}
+.collection-art{aspect-ratio:1;background:#303129;display:grid;place-items:center;overflow:hidden;color:#999}
+.collection-art img{width:100%;height:100%;object-fit:cover}
+.collection-card strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.collection-card span{font:9px 'DM Mono';color:#999}
+.collection-detail{margin:28px 0;padding:22px;background:#1b1c18;border:1px solid #383a32}
+.collection-detail>h3{font-size:26px;letter-spacing:-1px;margin:0 0 12px;color:#fff}
+.collection-detail .track-row{grid-template-columns:30px 48px 1fr 35px}
+.collection-detail .track-row .track-arrow{display:none}
+.track-share{border:0;background:transparent;color:#a7a79d;display:grid;place-items:center}
+.track-share:hover{color:var(--acid)}
+.shuffle-active{color:var(--acid)!important;background:#3b4324!important}
+.share-status{font:9px 'DM Mono';color:var(--acid);padding-left:55px;letter-spacing:1px}
+.mini-player-main button{flex:none}
+@media(max-width:700px){.collection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.collection-detail{padding:14px}.mini-player-main{gap:8px}.mini-player-main button{width:26px;height:28px}}
