@@ -1,6 +1,6 @@
 # LOUDERMAN
 
-Responsive artist portfolio and private release manager. The public site presents the artist, featured release, searchable music catalogue, release-type filters, continuous playback queue and contact details. The private dashboard lets an approved administrator upload audio and cover art, edit release details, publish or unpublish tracks, replace media and delete releases.
+Responsive artist portfolio and private music and artwork studio. The public site presents the artist, featured release, searchable music catalogue, release-type filters, continuous playback queue an artwork gallery and contact details. The private dashboard lets an approved administrator upload audio and cover art, edit release details, publish or unpublish tracks, replace media and delete releases.
 
 ## Stack
 - React 19 + TypeScript + Vite
@@ -36,26 +36,19 @@ The portfolio shell can be previewed without Supabase, but release management an
 
 Never put the Supabase service-role key in frontend environment variables. This app uses the anon/publishable key with database and storage row-level security.
 
-## Release manager
-Open the lock icon in the site header and sign in. Admins can upload releases, cover art, edit metadata, replace media, feature releases, publish/unpublish and delete releases. Audio uploads are limited to 50 MB and artwork to 10 MB by the included bucket configuration. Change the limits and MIME types in Supabase if needed.
+## Artist studio
 
-## Vercel deployment\n\nThe project is connected to the `main` branch of the `Tajudeeen/LOUDERMAN` GitHub repository. Vercel builds with `npm run build` and publishes the Vite `dist` directory. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under Project Settings → Environment Variables for Production, Preview and Development, then redeploy. These are the public client credentials protected by Supabase RLS. Never add the service-role key.\n\n## Before launch
-Replace the placeholder biography, location, booking email, social links and artwork with approved brand information. Update the contact email in `src/App.tsx`. Add streaming-platform links when supplied.
+Open **Artist studio** in the footer and sign in. Choose **Music** for songs and their covers or **Artworks** for standalone pieces. Upload a file, check its preview, and save. New entries start as drafts. Check **Publish publicly** to list an item. Edit with the pencil to change details, replace files or unpublish. Deleting also removes the associated files from Storage.
 
-## Build
-```bash
-npm run build
-```
+- Audio supports MP3, MP4/M4A, AAC, WAV, Ogg and FLAC up to 50 MB. Use MP3 for broad browser support. Images support JPEG, PNG and WebP up to 10 MB.
+- Use the same collection title for tracks in an album or EP. The newest published featured track appears first. If none is featured, the newest published track takes its place.
+- Listeners can search, filter, seek, shuffle and share a track using its stable `?track=<id>` link. Artwork opens at its original aspect ratio.
 
-## Status
-Portfolio and release-management foundation is implemented. The frontend can deploy without Supabase, but live releases, playback and administrator operations remain inactive until the Supabase project is configured and its public client credentials are added to Vercel. Artist-specific content and contact details still need approval.
+## Upgrading an existing site
 
-## Music discovery features
+The new app uses signed media links. The previous app uses public URLs that stop working when the buckets become private. Verify that the music and artwork buckets are dedicated to this portfolio. Back up existing data and check any external embeds before switching.
 
-- Search published tracks by title or description and filter by release type.
-- Album and EP collections are grouped by the shared **Album / EP Title** field. When uploading multiple tracks from one album or EP, choose the same collection title for each track.
-- The persistent player supports seeking, previous/next playback, shuffle, and automatic next-track playback.
-- Track sharing creates a direct URL using the `?track=<track-id>` query parameter. The linked track is loaded into the player when the page opens.
-- Play counts are incremented through the `increment_track_play_count` database function and shown in the private release manager.
-
-After updating an existing Supabase project, rerun `supabase/schema.sql` in the SQL Editor. The script adds the collection and play-count columns and installs the public play-count function. No service-role key belongs in the browser.
+1. Test the updated app and schema on a staging project. In Vercel set the two public environment variables above, use `npm run build`, and publish `dist`.
+2. Deploy the new frontend and run the full updated `supabase/schema.sql` in the project's SQL Editor together during rollout. The SQL keeps existing tracks and profiles, adds artworks, makes both buckets private and replaces the public listing policy. Check for any other permissive Storage policies. Until migration, the gallery cannot load and old public access rules remain in effect.
+3. Verify artist access and create one draft of each kind. In a signed-out browser verify neither appears. Publish both, check playback, sharing and the gallery, then unpublish and confirm a fresh anonymous request cannot sign either file. Previously signed image links can last one hour and audio links four hours. Files already downloaded or cached cannot be recalled.
+4. Confirm the contact address in src/App.tsx with the artist before launch. The repository's booking@louderman.com is a placeholder.
